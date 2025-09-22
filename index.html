@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ringraziamenti</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; display:flex; min-height:100svh; margin:0; background:#fafafa; }
+    .card { width:min(560px, 92%); margin:auto; padding:24px; border:1px solid #e5e7eb; border-radius:16px; box-shadow:0 4px 16px rgba(0,0,0,.06); background:#fff; }
+    h1 { font-size:1.25rem; margin:0 0 12px; }
+    label { display:block; font-weight:600; margin-top:12px; }
+    input { width:100%; padding:10px; margin-top:6px; border:1px solid #d1d5db; border-radius:10px; font-size:1rem; }
+    button { margin-top:16px; width:100%; padding:12px; border:0; border-radius:12px; font-weight:700; cursor:pointer; background:#111827; color:white; }
+    .err { color:#b91c1c; margin-top:10px; font-weight:600; min-height:1.2em; }
+    .msg { white-space:pre-wrap; line-height:1.5; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div id="form">
+      <h1>Ringraziamenti</h1>
+      <p>Inserisci il tuo nome e la password.</p>
+      <label for="name">Chi sei?</label>
+      <input id="name" placeholder="es. matteo" autocomplete="username" />
+      <label for="pwd">Inserisci password</label>
+      <input id="pwd" type="password" placeholder="••••••••" autocomplete="current-password" />
+      <button id="go">Accedi</button>
+      <div class="err" id="err" aria-live="polite"></div>
+    </div>
+
+    <div id="thanks" style="display:none">
+      <h1>Ciao <span id="who"></span> ✨</h1>
+      <p class="msg" id="msg"></p>
+      <button id="back">Esci</button>
+    </div>
+  </div>
+
+  <script>
+    // === DEFAULT per nomi non presenti ===
+    const DEFAULT = {
+      pass_sha256: "43d269cdc8bce0d724843128c7c025b1f0dbd7723618b7c7899cdc1542517fdb", // hash di "utente00"
+      message: "Grazie per esserci in un momento così importante, ti voglio bene"
+    };
+
+    // === UTENTI (password verificate via SHA-256) ===
+    // NB: i nomi devono essere digitati in minuscolo come qui sotto
+    const USERS = {
+      "gretafaggioli": {
+        pass_sha256: "00c501ce41fc43b7e4bde7130d91d8e8fc5084415bd5d3efe5af786ec8d1228f", // kmb190221
+        message: "Vuoi un altro ringraziamento? Ci provo, ma sarò breve e non ripeterò le cose dette in triennale. Ho scelto Macerata solo per stare con te, non c’erano altre motivazioni. L’idea di vivere insieme mi elettrizzava ma allo stesso tempo mi spaventava. A conti fatti però, posso dire che è stata l’esperienza più bella che io abbia mai fatto in vita mia. Viverti ogni giorno mi ha reso, per un BREVE periodo (stronza che sei partita per l’Erasmus 🖕🏻), l’uomo più felice del mondo, e mi ha realmente fatto capire cosa voglio dalla vita: voglio stare per sempre con te, viaggiare e costruire una vita felice insieme. Il risultato di oggi è anche frutto della tua tenacia, del tuo modo di spronarmi e supportarmi, e forse anche un po’ del tuo essere stronza quando serve. Quindi, Greta, oggi ti dico grazie e brindo a te, sperando presto che quel te si trasformi in noi. Ti amo."
+      },
+      "filippocastellaro": {
+        pass_sha256: "11d83c39b61560bd218ecb7aa127a0abd781344641bc1a9378a86e844ab923c3", // biiiiiiisap99
+        message: "Probabilmente il ringraziamento più difficile da scrivere, la farò breve, sai che non mi piace esternare emozioni. Potrei dirti che sei stata la scoperta più bella di Macerata, ma ti esalteresti, quindi preferisco tenerti con i piedi per terra. Dalla prima uscita a bere gin tonic parlando delle nostre vite ad oggi, sono già passati due anni. Due anni in cui ho conosciuto una delle persone più vere che io abbia mai incontrato in vita mia. Un amico vero, sincero, probabilmente il migliore che potessi desiderare. Ho tentato di aiutarti affinché anche tu potessi raggiungere questo traguardo, e vederti ad un passo dalla fine mi rende l’amico più felice al mondo. Perché so quanto vali, anche se spesso ti sottovaluti; so quanta fatica hai fatto per arrivare dove sei arrivato, so quante ingiustizie hai dovuto subire per colpe non tue. Meriti tutto il meglio da questo mondo che a volte ti ha tolto tanto. Se oggi, in un giorno così felice, provo un po' di malinconia, il motivo è soprattutto un primo vero distacco da te. Ti auguro tutto il meglio dalla vita, davvero. Grazie per avermi sempre aiutato e supportato. Grazie di tutto fratello, ti voglio bene."
+      },
+      "danieleporro": {
+        pass_sha256: "f62b6699d9e5dfd953349fa3e74d7bac2f7a0c53a7792928abdd69e44c052cb8", // orsokrueger69
+        message: " Esiste un detto che cita: così tanto in così poco. Io non ho mai creduto nelle frasi fatte, quello che abbiamo vissuto però mi fa mettere in dubbio le mie convinzioni. Per quanto mi dia fastidio dirlo, perché sai benissimo che non sono propenso ad esternare le emozioni, non posso negare che sei stato un punto di riferimento essenziale nel mio percorso. E non posso nemmeno nascondere per sempre il bene che ti voglio, anche se lo sai già. Via Ugo Foscolo 55, l’università, la musica, le pistole, le bottiglie di gin, Jack Krueger 😂: tutto questo sarà un ricordo bellissimo che continuerò a coltivare per sempre. Non perdiamoci per favore, mai. Ti auguro di realizzare tutti i tuoi desideri, ti voglio bene. Per concludere prendo in prestito una frase che forse conosci: ‘balliamo l’ultima volta ma, è già finita la musica’. Grazie, fratello."
+      },
+      "valentinasgolastra": {
+        pass_sha256: "14b81bec1611ae52197f0685962775b52ae455562b1f1f69737946e64c237358", // angiolina2020
+        message: "Periodi si, periodi no, gioie, dolori, pianti… e soprattutto sfoghi 😂. Ti ho vissuta in tutte le salse. Nel tuo piccolo hai sempre trovato la parola giusta al momento giusto. Senza accorgertene mi hai aiutato più di quanto immagini, fidati di me. E, come se non bastasse, ho trovato un’amica sincera. Quindi grazie a te… e pure a quella peste di Angie che mi ha sempre riempito di graffi❤️."
+      },
+      "veronicaorifiamma": {
+        pass_sha256: "fb04554899c2d72c3846acaa0e04b814bfe712246ea0d0a9d9a7330ef910bbc2", // tuttifratelli9703
+        message: "In triennale avevate ringraziamenti diversi, adesso per mancanza di idee vi prendete un unico ringraziamento. Cosa dovrei dire? Sapete già tutto, non devo dire nulla. Sappiate solo che il mio grazie per voi è probabilmente il più sincero. Sembrano frasi fatte, lo so, ma senza dilungarmi voglio che sappiate che ci sarò sempre per voi. Grazie."
+      },
+      "natasciaorifiamma": {
+        pass_sha256: "fb04554899c2d72c3846acaa0e04b814bfe712246ea0d0a9d9a7330ef910bbc2", // tuttifratelli9703
+        message: "In triennale avevate ringraziamenti diversi, adesso per mancanza di idee vi prendete un unico ringraziamento. Cosa dovrei dire? Sapete già tutto, non devo dire nulla. Sappiate solo che il mio grazie per voi è probabilmente il più sincero. Sembrano frasi fatte, lo so, ma senza dilungarmi voglio che sappiate che ci sarò sempre per voi. Grazie."
+      },
+      "leonardobuongarzone": {
+        pass_sha256: "3a7d16adcd70dcc21ae19c593d17b461719dfc0c61f41f3e3889126f16a9fca7", // fradeani00
+        message: "Grazie per avermi accompagnato in questo percorso, non potevo desiderare compagno di corso migliore. Ti auguro il meglio dalla vita!"
+      },
+      "pablofranchini": {
+        pass_sha256: "3a7d16adcd70dcc21ae19c593d17b461719dfc0c61f41f3e3889126f16a9fca7", // fradeani00
+        message: "Grazie per avermi accompagnato in questo percorso, non potevo desiderare compagno di corso migliore. Ti auguro il meglio dalla vita!"
+      },
+      "ivanpepa": {
+        pass_sha256: "3a7d16adcd70dcc21ae19c593d17b461719dfc0c61f41f3e3889126f16a9fca7", // fradeani00
+        message: "Grazie per avermi accompagnato in questo percorso, non potevo desiderare compagno di corso migliore. Ti auguro il meglio dalla vita!"
+      },
+      "federicoscalella": {
+        pass_sha256: "3a7d16adcd70dcc21ae19c593d17b461719dfc0c61f41f3e3889126f16a9fca7", // fradeani00
+        message: "Grazie per avermi accompagnato in questo percorso, non potevo desiderare compagno di corso migliore. Ti auguro il meglio dalla vita!"
+      }
+    };
+
+    // === Utility ===
+    const $ = s => document.querySelector(s);
+    const err = m => { $("#err").textContent = m || ""; };
+    const ucfirst = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+    async function sha256Hex(text) {
+      if (!crypto || !crypto.subtle) throw new Error("Apri con Live Server (localhost) o https.");
+      const enc = new TextEncoder().encode(text);
+      const digest = await crypto.subtle.digest("SHA-256", enc);
+      return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function login() {
+      err("");
+      const name = ($("#name").value || "").trim().toLowerCase();
+      const pwd  = ($("#pwd").value  || "").trim();
+      if (!name || !pwd) { err("Compila entrambi i campi."); return; }
+
+      const rec = Object.prototype.hasOwnProperty.call(USERS, name) ? USERS[name] : DEFAULT;
+
+      let typedHash;
+      try { typedHash = await sha256Hex(pwd); }
+      catch (e) { err(e.message); return; }
+
+      if (typedHash !== rec.pass_sha256) {
+        err(Object.prototype.hasOwnProperty.call(USERS, name) ? "Nome o password errati." : "Utente non presente: inserisci la password di default.");
+        return;
+      }
+
+      $("#form").style.display = "none";
+      $("#thanks").style.display = "";
+      $("#who").textContent = ucfirst(name);
+      $("#msg").textContent = rec.message;
+    }
+
+    $("#go").addEventListener("click", () => { login(); });
+    $("#pwd").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+    $("#back").addEventListener("click", () => {
+      $("#thanks").style.display = "none";
+      $("#form").style.display = "";
+      $("#pwd").value = "";
+      $("#err").textContent = "";
+    });
+  </script>
+</body>
+</html>
+
